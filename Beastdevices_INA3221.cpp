@@ -49,9 +49,10 @@ void Beastdevices_INA3221::_write(ina3221_reg_t reg, uint16_t *val) {
     _i2c->endTransmission();
 }
 
-void Beastdevices_INA3221::begin(TwoWire *theWire) {
+bool Beastdevices_INA3221::begin(TwoWire *theWire, int sdaPin, int sclPin) {
     _i2c = theWire;
-
+    
+    // Initialize shunt resistors with default values
     _shuntRes[0] = 10;
     _shuntRes[1] = 10;
     _shuntRes[2] = 10;
@@ -60,7 +61,11 @@ void Beastdevices_INA3221::begin(TwoWire *theWire) {
     _filterRes[1] = 0;
     _filterRes[2] = 0;
 
-    _i2c->begin();
+    if (sdaPin != -1 && sclPin != -1) {
+        return _i2c->begin(sdaPin, sclPin); //custom i2c pins
+    } else {
+        return _i2c->begin();
+    }
 }
 
 void Beastdevices_INA3221::setShuntRes(uint32_t res_ch1, uint32_t res_ch2, uint32_t res_ch3) {
@@ -509,7 +514,7 @@ float Beastdevices_INA3221::getVoltage(ina3221_ch_t channel) {
             break;
     }
 
-    _read(reg, &val_raw);
+	_read(reg, &val_raw);
 
     voltage_V = val_raw / 1000.0;
 
